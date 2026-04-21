@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DESIGN GROUP – Leave Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#1a3c5e;--primary-light:#e8f0fa;--accent:#2563eb;
+  --success:#15803d;--success-bg:#dcfce7;
+  --danger:#dc2626;--danger-bg:#fee2e2;
+  --bg:#f4f7fb;--card:#fff;--border:#dde3ef;
+  --text:#1e293b;--muted:#64748b;--subtle:#94a3b8;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── HEADER ── */
+header{background:var(--primary);color:#fff;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:#2563eb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display';font-size:18px;color:#fff}
+.logo-name{font-size:17px;font-weight:600;letter-spacing:.3px}
+.logo-sub{font-size:11px;color:#93c5fd;letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-search{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:7px 14px;min-width:220px}
+.header-search input{background:transparent;border:none;outline:none;color:#fff;font-family:'DM Sans';font-size:14px;width:170px}
+.header-search input::placeholder{color:#93c5fd}
+.refresh-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;padding:7px 14px;font-family:'DM Sans';font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .2s}
+.refresh-btn:hover{background:rgba(255,255,255,.22)}
+
+/* ── NAV ── */
+nav{background:#fff;border-bottom:1px solid var(--border);padding:0 2rem;display:flex;gap:0;overflow-x:auto;position:sticky;top:64px;z-index:99;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-item{display:flex;align-items:center;gap:6px;padding:0 14px;height:46px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;flex-shrink:0}
+.nav-item:hover{color:var(--accent);border-bottom-color:#bfdbfe}
+.nav-item.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-badge{background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center}
+.nav-item.zero .nav-badge{background:#e2e8f0;color:var(--muted)}
+
+/* ── PAGE ── */
+.page-wrap{max-width:1280px;margin:0 auto;padding:2rem 1.5rem}
+.page-title{font-size:13px;color:var(--muted);margin-bottom:1rem;letter-spacing:.3px}
+.page-title strong{color:var(--text);font-weight:600}
+
+/* ── LOADING BAR ── */
+.loading-bar{background:var(--primary-light);border:1px solid #bfdbfe;border-radius:8px;padding:10px 16px;margin-bottom:1.25rem;font-size:13px;color:var(--accent);display:flex;align-items:center;gap:8px}
+.spinner{width:14px;height:14px;border:2px solid #bfdbfe;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── SUMMARY STRIP ── */
+.summary-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.summary-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.summary-label{font-size:11.5px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.summary-value{font-size:22px;font-weight:600;color:var(--text)}
+.summary-sub{font-size:11px;color:var(--subtle);margin-top:2px}
+
+/* ── CARDS ── */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:1rem}
+.member-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem 1rem 1rem;display:flex;flex-direction:column;align-items:center;text-align:center;transition:box-shadow .2s,transform .2s;position:relative;cursor:default}
+.member-card:hover{box-shadow:0 4px 20px rgba(37,99,235,.10);transform:translateY(-2px)}
+.member-card.hidden{display:none}
+.avatar{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;margin-bottom:.75rem;position:relative;flex-shrink:0}
+.leave-dot{position:absolute;bottom:2px;right:2px;width:12px;height:12px;background:#f59e0b;border-radius:50%;border:2px solid #fff;display:none}
+.has-leaves .leave-dot{display:block}
+.member-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
+.member-role{font-size:11.5px;color:var(--muted);margin-bottom:.5rem}
+.member-id{font-size:10.5px;color:var(--subtle);background:#f1f5f9;border-radius:4px;padding:2px 7px;display:inline-block;margin-bottom:.6rem;letter-spacing:.5px}
+.leave-mini-bar-wrap{width:100%;height:5px;background:#e2e8f0;border-radius:4px;margin-bottom:.7rem;overflow:hidden}
+.leave-mini-bar{height:5px;border-radius:4px;background:var(--accent);transition:width .4s}
+.leave-count{font-size:11.5px;color:var(--muted);margin-bottom:.85rem}
+.leave-count span{font-weight:600;color:var(--accent)}
+.btn-leave{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 0;font-family:'DM Sans';font-size:13px;font-weight:500;cursor:pointer;width:100%;transition:background .2s}
+.btn-leave:hover{background:#1d4ed8}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:16px;width:min(420px,92vw);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.18);transform:translateY(16px);transition:transform .25s}
+.overlay.show .modal{transform:translateY(0)}
+.modal-head{background:var(--primary);color:#fff;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:15px;font-weight:600}
+.modal-head p{font-size:12px;color:#93c5fd;margin-top:2px}
+.modal-close{background:none;border:none;color:#93c5fd;font-size:22px;cursor:pointer;line-height:1}
+.modal-body{padding:1.5rem}
+.form-row{margin-bottom:1rem}
+.form-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.5px}
+.form-input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans';font-size:14px;color:var(--text);outline:none;transition:border .2s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+.reason-input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans';font-size:14px;color:var(--text);outline:none;resize:none;transition:border .2s}
+.reason-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.pin-wrap{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.pin-input{width:52px;height:52px;border:2px solid var(--border);border-radius:10px;font-size:22px;font-weight:700;text-align:center;font-family:'DM Sans';color:var(--text);outline:none;transition:border .2s;background:#f8fafc}
+.pin-input:focus{border-color:var(--accent);background:#fff}
+.pin-note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:6px}
+.pin-error{font-size:12px;color:var(--danger);text-align:center;margin-top:6px;display:none}
+.btn-submit{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px;font-family:'DM Sans';font-size:14px;font-weight:600;cursor:pointer;margin-top:1rem;transition:background .2s;letter-spacing:.3px}
+.btn-submit:hover{background:#1d4ed8}
+.btn-submit:disabled{background:#94a3b8;cursor:not-allowed}
+.success-msg{text-align:center;padding:1.5rem 0}
+.success-icon{font-size:48px;margin-bottom:1rem}
+.success-msg h4{font-size:17px;font-weight:600;color:var(--success);margin-bottom:.5rem}
+.success-msg p{font-size:13px;color:var(--muted)}
+.success-close{background:var(--success);color:#fff;border:none;border-radius:8px;padding:9px 28px;font-family:'DM Sans';font-size:13px;font-weight:500;cursor:pointer;margin-top:1rem}
+
+/* ── DRAWER ── */
+.drawer-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:150;display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer-overlay.show{opacity:1;pointer-events:all}
+.drawer{background:#fff;width:min(420px,95vw);height:100%;overflow-y:auto;padding:0;transform:translateX(100%);transition:transform .28s;display:flex;flex-direction:column}
+.drawer-overlay.show .drawer{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:2}
+.drawer-head h3{font-size:16px;font-weight:600}
+.drawer-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.drawer-body{padding:1.25rem 1.5rem;flex:1}
+.drawer-member-info{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:10px;padding:12px;margin-bottom:1.25rem}
+.drawer-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;flex-shrink:0}
+.drawer-name{font-size:15px;font-weight:600}
+.drawer-role{font-size:12px;color:var(--muted)}
+.drawer-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1.25rem}
+.dstat{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.dstat-val{font-size:18px;font-weight:600;color:var(--accent)}
+.dstat-lbl{font-size:10.5px;color:var(--muted);margin-top:2px}
+
+/* chart section */
+.chart-section{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.chart-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.75rem}
+.chart-row{display:flex;align-items:center;gap:12px}
+.donut-wrap{width:110px;height:110px;flex-shrink:0;position:relative}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut-pct{font-size:18px;font-weight:700;color:var(--text)}
+.donut-lbl{font-size:10px;color:var(--muted)}
+.chart-legend{flex:1;display:flex;flex-direction:column;gap:8px}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-label{color:var(--muted);flex:1}
+.legend-val{font-weight:600;color:var(--text)}
+
+/* bar chart for monthly */
+.bar-section{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.bar-chart-wrap{height:90px;position:relative}
+
+/* leave list */
+.section-label{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:.6rem}
+.leave-list{display:flex;flex-direction:column;gap:.6rem}
+.leave-row{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;font-size:13px}
+.leave-row-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.leave-dates{font-weight:600;color:var(--text);font-size:12.5px}
+.leave-days-badge{font-size:11px;color:var(--accent);background:var(--primary-light);padding:2px 8px;border-radius:20px;font-weight:500}
+.leave-reason-text{color:var(--muted);font-size:12px}
+.no-leaves{text-align:center;color:var(--muted);font-size:13px;padding:2rem 0}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:2rem;right:2rem;background:#1e293b;color:#fff;padding:.75rem 1.2rem;border-radius:10px;font-size:13px;z-index:999;opacity:0;transform:translateY(12px);transition:all .3s;pointer-events:none;max-width:280px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:#dc2626}
+.toast.ok{background:#15803d}
+
+@media(max-width:640px){
+  .cards-grid{grid-template-columns:repeat(2,1fr)}
+  .header-search{min-width:130px}
+  .header-search input{width:80px}
+  .summary-strip{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">M</div>
+    <div>
+      <div class="logo-name">DESIGN GROUP</div>
+      <div class="logo-sub">Leave Tracker</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-search">
+      <span style="color:#93c5fd;font-size:15px">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search member..." oninput="filterMembers(this.value)">
+    </div>
+    <button class="refresh-btn" onclick="reloadSheet()">↻ Refresh</button>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav id="navBar">
+  <div class="nav-item active" onclick="showAll(this)">All Members <span class="nav-badge">15</span></div>
+</nav>
+
+<!-- PAGE -->
+<div class="page-wrap">
+  <p class="page-title">Dashboard &rsaquo; <strong>Team Leave Overview</strong></p>
+  <div id="loadingBar" class="loading-bar" style="display:none"><div class="spinner"></div> Loading leave history from Google Sheet...</div>
+
+  <!-- Summary strip -->
+  <div class="summary-strip" id="summaryStrip">
+    <div class="summary-card"><div class="summary-label">Total Members</div><div class="summary-value" id="s-members">15</div><div class="summary-sub">Active team</div></div>
+    <div class="summary-card"><div class="summary-label">On Leave Today</div><div class="summary-value" id="s-today">0</div><div class="summary-sub">Currently absent</div></div>
+    <div class="summary-card"><div class="summary-label">Total Leave Days</div><div class="summary-value" id="s-total">0</div><div class="summary-sub">All time</div></div>
+    <div class="summary-card"><div class="summary-label">Most Leaves</div><div class="summary-value" id="s-most" style="font-size:14px;padding-top:4px">—</div><div class="summary-sub" id="s-most-days"></div></div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+</div>
+
+<!-- LEAVE MODAL -->
+<div class="overlay" id="leaveOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="modalTitle">Apply for Leave</h3>
+        <p id="modalSub">Fill details and authenticate</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div id="formSection">
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">From Date</label>
+            <input type="date" class="form-input" id="fromDate">
+          </div>
+          <div>
+            <label class="form-label">To Date</label>
+            <input type="date" class="form-input" id="toDate">
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Reason</label>
+          <textarea class="reason-input" id="leaveReason" rows="2" placeholder="Brief reason for leave..."></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Enter 4-Digit PIN</label>
+          <div class="pin-wrap">
+            <input class="pin-input" type="password" maxlength="1" id="p1" oninput="pinNav(this,'','p2')">
+            <input class="pin-input" type="password" maxlength="1" id="p2" oninput="pinNav(this,'p1','p3')">
+            <input class="pin-input" type="password" maxlength="1" id="p3" oninput="pinNav(this,'p2','p4')">
+            <input class="pin-input" type="password" maxlength="1" id="p4" oninput="pinNav(this,'p3','')">
+          </div>
+          <div class="pin-note">Enter your personal 4-digit PIN to authenticate</div>
+          <div class="pin-error" id="pinError">&#10060; Incorrect PIN. Please try again.</div>
+        </div>
+        <button class="btn-submit" id="submitBtn" onclick="submitLeave()">Submit Leave Request</button>
+      </div>
+      <div id="successSection" style="display:none">
+        <div class="success-msg">
+          <div class="success-icon">&#x2705;</div>
+          <h4>Leave Submitted!</h4>
+          <p id="successText">Your leave has been recorded successfully.</p>
+          <button class="success-close" onclick="closeModal()">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LEAVE HISTORY DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h3>Leave History</h3>
+      <button class="drawer-close" onclick="closeDrawer()">&#x2715;</button>
+    </div>
+    <div class="drawer-body" id="drawerContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbxTLYrkIsMgBlhU9oLZDeXJKQcpExVPdj3tOaoAucNdZaaPxnq2CpSYiqgKBVZFeaRn/exec";
+const MAX_LEAVE_DAYS = 20; // assumed annual leave allowance for % calc
+
+const MEMBERS = [
+  {id:"M001",pin:"1234",name:"Alex Johnson",role:"Frontend Developer",color:"#2563eb",bg:"#dbeafe"},
+  {id:"M002",pin:"2345",name:"Priya Sharma",role:"Backend Developer",color:"#7c3aed",bg:"#ede9fe"},
+  {id:"M003",pin:"3456",name:"Ravi Kumar",role:"UI/UX Designer",color:"#0891b2",bg:"#cffafe"},
+  {id:"M004",pin:"4567",name:"Sneha Patel",role:"QA Engineer",color:"#059669",bg:"#d1fae5"},
+  {id:"M005",pin:"5678",name:"Daniel Lee",role:"DevOps Engineer",color:"#d97706",bg:"#fef3c7"},
+  {id:"M006",pin:"6789",name:"Ananya Roy",role:"Data Analyst",color:"#dc2626",bg:"#fee2e2"},
+  {id:"M007",pin:"7890",name:"Kiran Reddy",role:"Mobile Developer",color:"#7c3aed",bg:"#ede9fe"},
+  {id:"M008",pin:"8901",name:"Fatima Noor",role:"Product Manager",color:"#0891b2",bg:"#cffafe"},
+  {id:"M009",pin:"9012",name:"James Wilson",role:"System Analyst",color:"#059669",bg:"#d1fae5"},
+  {id:"M010",pin:"0123",name:"Meera Iyer",role:"Scrum Master",color:"#2563eb",bg:"#dbeafe"},
+  {id:"M011",pin:"1357",name:"Samuel Osei",role:"Cloud Engineer",color:"#d97706",bg:"#fef3c7"},
+  {id:"M012",pin:"2468",name:"Lakshmi Devi",role:"Tech Lead",color:"#dc2626",bg:"#fee2e2"},
+  {id:"M013",pin:"1470",name:"Omar Hassan",role:"Security Engineer",color:"#7c3aed",bg:"#ede9fe"},
+  {id:"M014",pin:"2581",name:"Divya Menon",role:"Business Analyst",color:"#059669",bg:"#d1fae5"},
+  {id:"M015",pin:"3692",name:"Arjun Nair",role:"Full Stack Dev",color:"#0891b2",bg:"#cffafe"},
+];
+
+let leaveData = {};
+let currentMemberId = null;
+let activeChartInstance = null;
+let activeBarChart = null;
+
+MEMBERS.forEach(m => { leaveData[m.id] = []; });
+
+/* ────────── HELPERS ────────── */
+function getInitials(name){ return name.trim().split(" ").map(n=>n[0]).join("").toUpperCase(); }
+
+function getDayCount(from, to){
+  if(!from || !to) return 0;
+  const d1 = new Date(from+"T00:00:00"), d2 = new Date(to+"T00:00:00");
+  const diff = Math.round((d2-d1)/(1000*60*60*24)) + 1;
+  return diff > 0 ? diff : 0;
+}
+
+function formatDate(d){
+  if(!d) return "";
+  const dt = new Date(d+"T00:00:00");
+  return dt.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+}
+
+function totalDays(memberId){
+  return (leaveData[memberId]||[]).reduce((a,l)=>a+getDayCount(l.from,l.to),0);
+}
+
+function isOnLeaveToday(memberId){
+  const today = new Date(); today.setHours(0,0,0,0);
+  return (leaveData[memberId]||[]).some(l=>{
+    const f=new Date(l.from+"T00:00:00"), t=new Date(l.to+"T00:00:00");
+    return today >= f && today <= t;
+  });
+}
+
+/* ────────── SUMMARY ────────── */
+function updateSummary(){
+  const allDays = MEMBERS.reduce((a,m)=>a+totalDays(m.id),0);
+  const onToday = MEMBERS.filter(m=>isOnLeaveToday(m.id)).length;
+  document.getElementById("s-total").textContent = allDays;
+  document.getElementById("s-today").textContent = onToday;
+  let best = null, bestDays = 0;
+  MEMBERS.forEach(m=>{ const d=totalDays(m.id); if(d>bestDays){bestDays=d;best=m;} });
+  if(best && bestDays > 0){
+    document.getElementById("s-most").textContent = best.name.split(" ")[0];
+    document.getElementById("s-most-days").textContent = bestDays+" days taken";
+  } else {
+    document.getElementById("s-most").textContent = "—";
+    document.getElementById("s-most-days").textContent = "No leaves yet";
+  }
+}
+
+/* ────────── BUILD CARDS ────────── */
+function buildCards(){
+  const grid = document.getElementById("cardsGrid");
+  grid.innerHTML = "";
+  const nav = document.getElementById("navBar");
+  nav.innerHTML = `<div class="nav-item active" onclick="showAll(this)">All Members <span class="nav-badge">${MEMBERS.length}</span></div>`;
+
+  MEMBERS.forEach(m => {
+    const leaves = leaveData[m.id] || [];
+    const total = leaves.reduce((a,l)=>a+getDayCount(l.from,l.to),0);
+    const pct = Math.min(100, Math.round((total/MAX_LEAVE_DAYS)*100));
+    const onLeave = isOnLeaveToday(m.id);
+
+    const card = document.createElement("div");
+    card.className = "member-card" + (leaves.length>0?" has-leaves":"");
+    card.id = "card-"+m.id;
+    card.innerHTML = `
+      <div class="avatar" style="background:${m.bg};color:${m.color}">
+        ${getInitials(m.name)}
+        <div class="leave-dot"></div>
+      </div>
+      <div class="member-name">${m.name}</div>
+      <div class="member-role">${m.role}</div>
+      <div class="member-id">${m.id}</div>
+      <div class="leave-mini-bar-wrap"><div class="leave-mini-bar" style="width:${pct}%;background:${pct>=80?'#dc2626':pct>=50?'#f59e0b':'#2563eb'}"></div></div>
+      <div class="leave-count">Leaves: <span>${total}</span> days &bull; <span style="color:${pct>=80?'#dc2626':'var(--muted)'}">${pct}%</span></div>
+      <button class="btn-leave" onclick="openModal('${m.id}')">Apply Leave</button>
+    `;
+    grid.appendChild(card);
+
+    // nav item
+    const ni = document.createElement("div");
+    ni.className = "nav-item"+(leaves.length===0?" zero":"");
+    ni.id = "nav-"+m.id;
+    ni.onclick = () => openDrawer(m.id);
+    ni.innerHTML = `${m.name.split(" ")[0]} <span class="nav-badge">${total}</span>`;
+    nav.appendChild(ni);
+  });
+
+  updateSummary();
+}
+
+/* ────────── FILTER / SHOW ALL ────────── */
+function filterMembers(q){
+  document.querySelectorAll(".member-card").forEach(c=>{
+    c.classList.toggle("hidden",!c.querySelector(".member-name").textContent.toLowerCase().includes(q.toLowerCase()));
+  });
+}
+function showAll(el){
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  el.classList.add("active");
+  document.querySelectorAll(".member-card").forEach(c=>c.classList.remove("hidden"));
+}
+
+/* ────────── LEAVE DRAWER WITH CHARTS ────────── */
+function openDrawer(memberId){
+  const m = MEMBERS.find(x=>x.id===memberId);
+  const leaves = leaveData[memberId] || [];
+  const total = leaves.reduce((a,l)=>a+getDayCount(l.from,l.to),0);
+  const remaining = Math.max(0, MAX_LEAVE_DAYS - total);
+  const pct = Math.min(100, Math.round((total/MAX_LEAVE_DAYS)*100));
+  const onToday = isOnLeaveToday(memberId);
+
+  // monthly breakdown
+  const monthMap = {};
+  leaves.forEach(l=>{
+    const mo = l.from.substring(0,7); // "2026-04"
+    monthMap[mo] = (monthMap[mo]||0) + getDayCount(l.from,l.to);
+  });
+  const months = Object.keys(monthMap).sort();
+  const monthLabels = months.map(m=>{
+    const [y,mo] = m.split("-");
+    return new Date(y,parseInt(mo)-1,1).toLocaleDateString("en-IN",{month:"short",year:"2-digit"});
+  });
+  const monthVals = months.map(m=>monthMap[m]);
+
+  let html = `
+  <div class="drawer-member-info">
+    <div class="drawer-avatar" style="background:${m.bg};color:${m.color}">${getInitials(m.name)}</div>
+    <div>
+      <div class="drawer-name">${m.name}</div>
+      <div class="drawer-role">${m.role} &bull; ${m.id}</div>
+    </div>
+    ${onToday?`<span style="margin-left:auto;background:#fef3c7;color:#b45309;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px">On Leave</span>`:""}
+  </div>
+
+  <div class="drawer-stats">
+    <div class="dstat"><div class="dstat-val">${total}</div><div class="dstat-lbl">Days Taken</div></div>
+    <div class="dstat"><div class="dstat-val">${remaining}</div><div class="dstat-lbl">Remaining</div></div>
+    <div class="dstat"><div class="dstat-val">${leaves.length}</div><div class="dstat-lbl">Requests</div></div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-title">Leave Usage</div>
+    <div class="chart-row">
+      <div class="donut-wrap">
+        <canvas id="donutChart" width="110" height="110"></canvas>
+        <div class="donut-center">
+          <div class="donut-pct">${pct}%</div>
+          <div class="donut-lbl">used</div>
+        </div>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-row"><div class="legend-dot" style="background:#2563eb"></div><div class="legend-label">Days Taken</div><div class="legend-val">${total}</div></div>
+        <div class="legend-row"><div class="legend-dot" style="background:#e2e8f0"></div><div class="legend-label">Remaining</div><div class="legend-val">${remaining}</div></div>
+        <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div><div class="legend-label">Annual Limit</div><div class="legend-val">${MAX_LEAVE_DAYS}</div></div>
+        <div style="margin-top:6px;font-size:11px;color:${pct>=80?'#dc2626':pct>=50?'#b45309':'#15803d'};font-weight:600">
+          ${pct>=80?"⚠ High usage":pct>=50?"Moderate usage":"✓ Good standing"}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  ${months.length > 0 ? `
+  <div class="bar-section">
+    <div class="chart-title">Monthly Breakdown</div>
+    <div class="bar-chart-wrap"><canvas id="barChart"></canvas></div>
+  </div>` : ""}
+
+  <div class="section-label">Leave Records (${leaves.length})</div>
+  <div class="leave-list">`;
+
+  if(leaves.length === 0){
+    html += `<div class="no-leaves">No leaves recorded yet.</div>`;
+  } else {
+    // newest first
+    [...leaves].reverse().forEach(l=>{
+      const d = getDayCount(l.from, l.to);
+      html += `<div class="leave-row">
+        <div class="leave-row-top">
+          <span class="leave-dates">${formatDate(l.from)} &rarr; ${formatDate(l.to)}</span>
+          <span class="leave-days-badge">${d} day${d>1?"s":""}</span>
+        </div>
+        <div class="leave-reason-text">${l.reason||"—"}</div>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  document.getElementById("drawerContent").innerHTML = html;
+  document.getElementById("drawerOverlay").classList.add("show");
+
+  // destroy old charts
+  if(activeChartInstance){ activeChartInstance.destroy(); activeChartInstance=null; }
+  if(activeBarChart){ activeBarChart.destroy(); activeBarChart=null; }
+
+  // draw donut
+  requestAnimationFrame(()=>{
+    const ctx = document.getElementById("donutChart");
+    if(ctx){
+      activeChartInstance = new Chart(ctx, {
+        type:"doughnut",
+        data:{
+          datasets:[{
+            data:[total, remaining],
+            backgroundColor:["#2563eb","#e2e8f0"],
+            borderWidth:0,
+            hoverOffset:4
+          }]
+        },
+        options:{
+          cutout:"72%",
+          plugins:{legend:{display:false},tooltip:{enabled:false}},
+          animation:{duration:600}
+        }
+      });
+    }
+
+    // draw bar chart if months exist
+    const bctx = document.getElementById("barChart");
+    if(bctx && months.length > 0){
+      activeBarChart = new Chart(bctx, {
+        type:"bar",
+        data:{
+          labels: monthLabels,
+          datasets:[{
+            data: monthVals,
+            backgroundColor:"#2563eb",
+            borderRadius:4,
+            barThickness:20
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw} day${ctx.raw>1?"s":""}`}}},
+          scales:{
+            x:{grid:{display:false},ticks:{font:{size:11},color:"#64748b"}},
+            y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11},color:"#64748b"},grid:{color:"#f1f5f9"}}
+          },
+          animation:{duration:500}
+        }
+      });
+    }
+  });
+}
+
+function closeDrawer(){
+  document.getElementById("drawerOverlay").classList.remove("show");
+  if(activeChartInstance){ activeChartInstance.destroy(); activeChartInstance=null; }
+  if(activeBarChart){ activeBarChart.destroy(); activeBarChart=null; }
+}
+
+/* ────────── MODAL ────────── */
+function openModal(memberId){
+  currentMemberId = memberId;
+  const m = MEMBERS.find(x=>x.id===memberId);
+  document.getElementById("modalTitle").textContent = `Apply Leave – ${m.name}`;
+  document.getElementById("modalSub").textContent = `${m.role} • ${m.id}`;
+  document.getElementById("formSection").style.display = "";
+  document.getElementById("successSection").style.display = "none";
+  document.getElementById("pinError").style.display = "none";
+  document.getElementById("fromDate").value = "";
+  document.getElementById("toDate").value = "";
+  document.getElementById("leaveReason").value = "";
+  ["p1","p2","p3","p4"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("leaveOverlay").classList.add("show");
+  setTimeout(()=>document.getElementById("fromDate").focus(),300);
+}
+function closeModal(){
+  document.getElementById("leaveOverlay").classList.remove("show");
+  currentMemberId = null;
+}
+function pinNav(el, prevId, nextId){
+  if(el.value && nextId) document.getElementById(nextId).focus();
+  if(!el.value && prevId) document.getElementById(prevId).focus();
+}
+function getPin(){
+  return ["p1","p2","p3","p4"].map(id=>document.getElementById(id).value).join("");
+}
+
+/* ────────── SUBMIT ────────── */
+function submitLeave(){
+  const from   = document.getElementById("fromDate").value;
+  const to     = document.getElementById("toDate").value;
+  const reason = document.getElementById("leaveReason").value.trim();
+  const pin    = getPin();
+  if(!from||!to){ showToast("Please select both dates","error"); return; }
+  if(new Date(to)<new Date(from)){ showToast("End date must be after start date","error"); return; }
+  if(!reason){ showToast("Please enter a reason","error"); return; }
+  if(pin.length<4){ showToast("Enter your 4-digit PIN","error"); return; }
+  const m = MEMBERS.find(x=>x.id===currentMemberId);
+  if(pin !== m.pin){
+    document.getElementById("pinError").style.display = "block";
+    ["p1","p2","p3","p4"].forEach(id=>{ document.getElementById(id).value=""; });
+    document.getElementById("p1").focus();
+    return;
+  }
+  document.getElementById("pinError").style.display = "none";
+  document.getElementById("submitBtn").disabled = true;
+  document.getElementById("submitBtn").textContent = "Submitting...";
+  const days = getDayCount(from,to);
+  const payload = { sno: Date.now(), name: m.name, id: m.id, from_leave: from, end_leave: to, reason };
+
+  fetch(SHEET_URL,{
+    method:"POST", mode:"no-cors",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(payload)
+  }).then(()=>{
+    leaveData[m.id].push({from,to,reason});
+    document.getElementById("successText").textContent = `${days} day(s) from ${formatDate(from)} to ${formatDate(to)} recorded.`;
+    document.getElementById("formSection").style.display = "none";
+    document.getElementById("successSection").style.display = "";
+    buildCards();
+    showToast(`Leave for ${m.name} submitted!`,"ok");
+  }).catch(()=>{
+    leaveData[m.id].push({from,to,reason});
+    document.getElementById("successText").textContent = `${days} day(s) from ${formatDate(from)} to ${formatDate(to)} recorded.`;
+    document.getElementById("formSection").style.display = "none";
+    document.getElementById("successSection").style.display = "";
+    buildCards();
+    showToast("Leave recorded (offline mode)");
+  }).finally(()=>{
+    document.getElementById("submitBtn").disabled = false;
+    document.getElementById("submitBtn").textContent = "Submit Leave Request";
+  });
+}
+
+/* ────────── LOAD SHEET ────────── */
+async function loadFromSheet(){
+  document.getElementById("loadingBar").style.display = "flex";
+  try {
+    const res = await fetch(SHEET_URL, {method:"GET", mode:"cors"});
+    const json = await res.json();
+    if(json.status==="success" && Array.isArray(json.data)){
+      MEMBERS.forEach(m=>{ leaveData[m.id]=[]; });
+      json.data.forEach(row=>{
+        const id = String(row.id||"").trim();
+        if(leaveData[id] !== undefined){
+          let from = String(row.from_leave||"").trim().substring(0,10);
+          let to   = String(row.end_leave ||"").trim().substring(0,10);
+          if(from && to) leaveData[id].push({from, to, reason: String(row.reason||"").trim()});
+        }
+      });
+      buildCards();
+      showToast(`History loaded — ${json.data.length} record(s)`,"ok");
+    } else {
+      showToast("Sheet returned no data","error");
+    }
+  } catch(err){
+    console.warn("Sheet load error:", err);
+    showToast("Could not reach sheet — showing local data","error");
+  } finally {
+    document.getElementById("loadingBar").style.display = "none";
+  }
+}
+
+function reloadSheet(){
+  MEMBERS.forEach(m=>{ leaveData[m.id]=[]; });
+  buildCards();
+  loadFromSheet();
+}
+
+/* ────────── TOAST ────────── */
+let toastTimer;
+function showToast(msg, type=""){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show"+(type==="error"?" error":type==="ok"?" ok":"");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.className="toast",3500);
+}
+
+/* ────────── CLICK OUTSIDE ────────── */
+document.getElementById("leaveOverlay").addEventListener("click",function(e){if(e.target===this)closeModal();});
+document.getElementById("drawerOverlay").addEventListener("click",function(e){if(e.target===this)closeDrawer();});
+
+/* ────────── INIT ────────── */
+buildCards();     // show cards immediately
+loadFromSheet();  // then load real data
+</script>
+</body>
+</html>
